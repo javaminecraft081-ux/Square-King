@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hold Your Square</title>
+<meta name="claude:search" content="A playable prototype of a shared pixel-grid wall. Squares start at 50 cents, anyone can steal one by paying 50 cents more, and each square expires after 24 hours unless refreshed. Squares rank up from Standard to Diamond, and players unlock rank titles and milestones. Resembles the Million Dollar Homepage and r/place. Demo only, no real payments.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap">
+<style>
+:root{--bg:#eef0f7;--ink:#1b1f3b;--mute:#5d6385;--card:#fff;--empty:#dfe3f1;--line:#c9cee4;--accent:#3b4bff;--onaccent:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15172d;--ink:#eceefb;--mute:#9aa0c8;--card:#1f2241;--empty:#2a2e55;--line:#3a3f6e;--accent:#7b87ff;--onaccent:#0d0f24;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15172d;--ink:#eceefb;--mute:#9aa0c8;--card:#1f2241;--empty:#2a2e55;--line:#3a3f6e;--accent:#7b87ff;--onaccent:#0d0f24;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 1rem/1.5 'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:28px 18px 48px}
+h1{font-weight:800;font-size:clamp(2.2rem,7vw,3.8rem);line-height:1;letter-spacing:-.03em;margin:0 0 10px}
+.lede{max-width:58ch;color:var(--mute);margin:0 0 6px}
+.demo{display:inline-block;margin:10px 0 22px;padding:4px 12px;border:1px solid var(--line);border-radius:99px;font-size:.85rem;color:var(--mute)}
+.main{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.board{flex:1 1 380px;max-width:560px}
+#grid{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+#grid button{aspect-ratio:1;border:0;padding:0;border-radius:3px;background:var(--empty);cursor:pointer;min-width:0;position:relative}
+#grid button:hover{outline:2px solid var(--ink);outline-offset:-1px}
+#grid button.sel{outline:3px solid var(--accent);outline-offset:1px;z-index:1}
+#grid button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+#grid button.t1{box-shadow:inset 0 0 0 2px #b87333}
+#grid button.t2{box-shadow:inset 0 0 0 2px #aab4c8}
+#grid button.t3{box-shadow:inset 0 0 0 2px #f5b800,0 0 5px #f5b800}
+#grid button.t4{box-shadow:inset 0 0 0 2px #5ce1ff,0 0 8px #5ce1ff}
+#grid button.mine::after{content:"";position:absolute;left:50%;top:50%;width:28%;height:28%;margin:-14% 0 0 -14%;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1.5px var(--card)}
+.key{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;color:var(--mute);margin:10px 2px 0}
+.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--empty)}
+.panel,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.panel{flex:1 1 280px}
+.panel h2,.card h2{font-size:1.2rem;margin:0 0 6px;font-weight:800;letter-spacing:-.01em}
+#pinfo{color:var(--mute);margin:0 0 14px;min-height:4.5em}
+label{display:block;font-size:.9rem;margin:12px 0 6px}
+input[type=text]{width:100%;padding:10px 12px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+#sw{display:flex;gap:8px;flex-wrap:wrap}
+#sw button{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+#sw button[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--card) inset}
+.btn{margin-top:12px;width:100%;padding:12px;font:800 1rem inherit;font-family:inherit;border:0;border-radius:10px;background:var(--accent);color:var(--onaccent);cursor:pointer}
+.btn.alt{background:none;color:var(--ink);border:1px solid var(--line);font-weight:500;font-size:.9rem;padding:9px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.stats{display:flex;gap:10px;margin:14px 0 0;flex-wrap:wrap}
+.stat{flex:1 1 90px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card)}
+.stat b{display:block;font-size:1.3rem;font-weight:800}
+.stat span{font-size:.8rem;color:var(--mute)}
+#log{list-style:none;padding:0;margin:14px 0 0;font-size:.9rem;color:var(--mute)}
+#log li{padding:5px 0;border-top:1px solid var(--line)}
+.reset{margin-top:14px;background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit;padding:0;margin-right:14px}
+.ms{display:flex;flex-wrap:wrap;gap:22px;margin-top:22px}
+.ms .card{flex:1 1 300px}
+.row{padding:9px 0;border-top:1px solid var(--line);font-size:.92rem}
+.row:first-of-type{border-top:0}
+.row small{display:block;color:var(--mute)}
+.row.done b::before{content:"✓ ";color:#2ec27e}
+.bar{height:6px;background:var(--empty);border-radius:4px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.row.done .bar i{background:#2ec27e}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:800;max-width:92vw;text-align:center;display:none;z-index:5}
+@media (prefers-reduced-motion:no-preference){#grid button{transition:background-color .6s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Hold your square.</h1>
+  <p class="lede">Squares start at 50 cents. Anyone can steal one by paying 50 cents more than the last owner. Every square expires 24 hours after it was last paid for, so refresh yours or lose it.</p>
+  <span class="demo">Demo: no real payments, saved only in this browser</span>
+  <div class="main">
+    <div class="board">
+      <div id="grid" role="group" aria-label="Square wall"></div>
+      <div class="key"><span><i style="box-shadow:inset 0 0 0 2px #b87333"></i>Bronze $2+</span><span><i style="box-shadow:inset 0 0 0 2px #aab4c8"></i>Silver $5+</span><span><i style="box-shadow:inset 0 0 0 2px #f5b800"></i>Gold $10+</span><span><i style="box-shadow:inset 0 0 0 2px #5ce1ff"></i>Diamond $25+</span><span>● = yours</span></div>
+      <div class="stats">
+        <div class="stat"><b id="s1">$0</b><span>Demo total raised</span></div>
+        <div class="stat"><b id="s2">0</b><span>Squares you hold</span></div>
+        <div class="stat"><b id="s3">$0.50</b><span>Priciest square</span></div>
+      </div>
+      <ul id="log"></ul>
+    </div>
+    <div class="panel">
+      <h2 id="ptitle">Pick a square</h2>
+      <p id="pinfo">Tap any square on the wall to claim it, steal it, or refresh it.</p>
+      <label for="nm">Your name or message (optional)</label>
+      <input type="text" id="nm" maxlength="16" placeholder="Shows when someone taps your square">
+      <label>Colour</label>
+      <div id="sw"></div>
+      <button class="btn" id="go" disabled>Choose a square first</button>
+      <button class="btn alt" id="sh" disabled>Share this square</button>
+      <button class="reset" id="sk">Skip 6 hours (demo)</button><button class="reset" id="rs">Reset the demo</button>
+    </div>
+  </div>
+  <div class="ms">
+    <div class="card"><h2>Your progress</h2><div id="rank"></div><div id="ach"></div></div>
+    <div class="card"><h2>Wall milestones</h2><div id="wall"></div></div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  var DAY=86400000, N=16, KEY="hold-your-square-v2", START=50, STEP=50;
+  var COLORS=["#ff4d4d","#ff9f1c","#ffd60a","#2ec27e","#12b5cb","#3b4bff","#a855f7","#ff6fb5"];
+  var NAMES=["Mia","Kofi","Sven","Aiko","Noor","Leo","Zara","Tomás","Priya","Jo","Ines","Ravi"];
+  var TIERS=["Standard","Bronze","Silver","Gold","Diamond"];
+  var RANKS=[["Visitor",0],["Squatter",100],["Tenant",500],["Landlord",2000],["Mogul",5000]];
+  var ACH=[
+    ["first","First claim","Claim an empty square",function(c,s){return [Math.min(s.claims,1),1];}],
+    ["thief","Thief","Steal 3 squares",function(c,s){return [Math.min(s.steals,3),3];}],
+    ["defender","Defender","Refresh your squares 3 times",function(c,s){return [Math.min(s.refresh,3),3];}],
+    ["close","Close call","Refresh a square with under 1 hour left",function(c,s){return [Math.min(s.late,1),1];}],
+    ["land5","Landlord","Hold 5 squares at once",function(c){return [Math.min(c.held,5),5];}],
+    ["land20","Land baron","Hold 20 squares at once",function(c){return [Math.min(c.held,20),20];}],
+    ["corners","Four corners","Hold all 4 corner squares at once",function(c){return [c.cor,4];}],
+    ["gold","Gold standard","Hold a Gold square ($10 or more)",function(c){return [c.best>=3?1:0,1];}],
+    ["spender","Big spender","Spend $20 in total",function(c,s){return [Math.min(s.spent,2000)/100,20];}]
+  ];
+  var state=load(), sel=-1, col=COLORS[5], cells=[], tt;
+  function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.sq)return s;}catch(e){}return seed();}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+  function seed(){
+    var s={me:"u"+Math.random().toString(36).slice(2,9),sq:{},raised:0,log:[],ach:{},st:{claims:0,steals:0,refresh:0,late:0,spent:0}},now=Date.now();
+    for(var k=0;k<48;k++){
+      var i=Math.floor(Math.random()*N*N);
+      if(s.sq[i])continue;
+      var p=START+STEP*Math.floor(Math.random()*16);
+      s.sq[i]={c:COLORS[Math.floor(Math.random()*COLORS.length)],n:NAMES[k%NAMES.length],p:p,s:Math.floor(p/STEP)-1,t:now-Math.random()*DAY*0.85,o:"demo"};
+      s.raised+=p;
+    }
+    return s;
+  }
+  function $(id){return document.getElementById(id);}
+  function money(c){return "$"+(c/100).toFixed(2);}
+  function owned(i){var s=state.sq[i];if(!s||Date.now()-s.t>=DAY)return null;return s;}
+  function price(i){var s=owned(i);if(!s)return START;return s.o===state.me?START:s.p+STEP;}
+  function tier(p){return p>=2500?4:p>=1000?3:p>=500?2:p>=200?1:0;}
+  function dur(ms){var t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return h+"h "+(m<10?"0":"")+m+"m "+(x<10?"0":"")+x+"s";}
+  function esc(t){var d=document.createElement("div");d.textContent=t;return d.innerHTML;}
+  function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(tt);tt=setTimeout(function(){t.style.display="none";},4000);}
+  function ctx(){
+    var held=0,best=-1,cor=0,cs=[0,N-1,N*(N-1),N*N-1],fill=0;
+    for(var i=0;i<N*N;i++){var s=owned(i);if(s){fill++;if(s.o===state.me){held++;if(tier(s.p)>best)best=tier(s.p);}}}
+    cs.forEach(function(i){var s=owned(i);if(s&&s.o===state.me)cor++;});
+    return {held:held,best:best,cor:cor,fill:fill};
+  }
+  function build(){
+    var g=$("grid");
+    for(var i=0;i<N*N;i++){
+      var b=document.createElement("button");
+      b.type="button";b.dataset.i=i;
+      b.addEventListener("click",function(){sel=+this.dataset.i;paint();info();});
+      g.appendChild(b);cells.push(b);
+    }
+    COLORS.forEach(function(c){
+      var b=document.createElement("button");
+      b.type="button";b.style.background=c;b.setAttribute("aria-label","Colour "+c);
+      b.addEventListener("click",function(){col=c;swatches();});
+      $("sw").appendChild(b);
+    });
+    swatches();
+  }
+  function swatches(){
+    var bs=$("sw").children;
+    for(var i=0;i<bs.length;i++)bs[i].setAttribute("aria-pressed",COLORS[i]===col?"true":"false");
+  }
+  function paint(){
+    var now=Date.now(),top=START,c=ctx();
+    cells.forEach(function(b,i){
+      var s=owned(i);
+      if(s){
+        var pct=15+85*(1-(now-s.t)/DAY);
+        b.style.background="color-mix(in srgb, "+s.c+" "+pct.toFixed(0)+"%, var(--empty))";
+        b.className="t"+tier(s.p)+(s.o===state.me?" mine":"")+(i===sel?" sel":"");
+        if(s.p>top)top=s.p;
+        b.setAttribute("aria-label","Square "+(i+1)+", "+TIERS[tier(s.p)]+", held by "+(s.n||"someone")+", "+money(price(i))+" to take");
+      }else{
+        b.style.background="";
+        b.className=i===sel?"sel":"";
+        b.setAttribute("aria-label","Square "+(i+1)+", free, "+money(START)+" to claim");
+      }
+    });
+    $("s1").textContent=money(state.raised);
+    $("s2").textContent=c.held;
+    $("s3").textContent=money(top);
+    progress(c);
+  }
+  function row(name,desc,cur,max){
+    var done=cur>=max,w=Math.min(100,100*cur/max);
+    return "<div class=\"row"+(done?" done":"")+"\"><b>"+name+"</b><small>"+desc+"</small><div class=\"bar\"><i style=\"width:"+w+"%\"></i></div></div>";
+  }
+  function progress(c){
+    var sp=state.st.spent,r=0,i;
+    for(i=0;i<RANKS.length;i++)if(sp>=RANKS[i][1])r=i;
+    var nx=RANKS[r+1];
+    $("rank").innerHTML="<div class=\"row\"><b>Rank: "+RANKS[r][0]+"</b><small>"+money(sp)+" spent"+(nx?" · next: "+nx[0]+" at "+money(nx[1]):" · top rank reached")+"</small>"+(nx?"<div class=\"bar\"><i style=\"width:"+Math.min(100,100*(sp-RANKS[r][1])/(nx[1]-RANKS[r][1]))+"%\"></i></div>":"")+"</div>";
+    var h="";
+    ACH.forEach(function(a){
+      var p=a[3](c,state.st);
+      if(p[0]>=p[1]&&!state.ach[a[0]]){state.ach[a[0]]=1;save();toast("Milestone unlocked: "+a[1]);}
+      h+=row(a[1],a[2]+(state.ach[a[0]]?"":" ("+Math.floor(p[0])+"/"+p[1]+")"),state.ach[a[0]]?1:p[0],state.ach[a[0]]?1:p[1]);
+    });
+    $("ach").innerHTML=h;
+    var W=[["Wall 25% full",c.fill,64],["Wall 50% full",c.fill,128],["Wall 75% full",c.fill,192],["Wall completely full",c.fill,256],["$25 raised together",state.raised,2500],["$100 raised together",state.raised,10000],["$250 raised together",state.raised,25000]];
+    $("wall").innerHTML=W.map(function(w){
+      var t=w[2]>=2500?money(Math.min(w[1],w[2]))+" of "+money(w[2]):w[1]+" of "+w[2]+" squares";
+      return row(w[0],t,w[1],w[2]);
+    }).join("");
+  }
+  function info(){
+    var t=$("ptitle"),p=$("pinfo"),go=$("go");
+    if(sel<0)return;
+    var s=owned(sel),c=price(sel);
+    t.textContent="Square #"+(sel+1);
+    if(!s){p.textContent="Nobody holds this square. Once claimed, it lasts 24 hours unless refreshed.";go.textContent="Claim for "+money(c);}
+    else{
+      var left=dur(DAY-(Date.now()-s.t)),mine=s.o===state.me,tr=TIERS[tier(s.p)];
+      var meta="<br>"+tr+" tier · stolen "+s.s+(s.s===1?" time":" times")+" · expires in "+left;
+      if(mine){p.innerHTML="You hold this square."+meta+". Refreshing resets the clock and keeps its steal price at "+money(s.p+STEP)+".";go.textContent="Refresh for "+money(c);}
+      else{p.innerHTML="Held by <b>"+esc(s.n||"someone")+"</b>, who paid "+money(s.p)+"."+meta+".";go.textContent="Steal for "+money(c);}
+    }
+    go.disabled=false;$("sh").disabled=false;
+  }
+  function logHtml(){$("log").innerHTML=state.log.map(function(l){return "<li>"+esc(l)+"</li>";}).join("");}
+  $("go").addEventListener("click",function(){
+    if(sel<0)return;
+    var s=owned(sel),c=price(sel),name=$("nm").value.trim().slice(0,16),mine=s&&s.o===state.me;
+    var verb=!s?"claimed":mine?"refreshed":"stole";
+    if(!s)state.st.claims++;else if(mine){state.st.refresh++;if(DAY-(Date.now()-s.t)<3600000)state.st.late++;}else state.st.steals++;
+    state.st.spent+=c;
+    state.sq[sel]={c:col,n:name||(mine?s.n:""),p:mine?s.p:c,s:s?(mine?s.s:s.s+1):0,t:Date.now(),o:state.me};
+    state.raised+=c;
+    state.log.unshift((name||"You")+" "+verb+" #"+(sel+1)+" for "+money(c));
+    state.log=state.log.slice(0,6);
+    save();paint();info();logHtml();
+  });
+  $("sh").addEventListener("click",function(){
+    var txt="I’m holding square #"+(sel+1)+" on Hold Your Square. Come and steal it: "+location.href;
+    try{if(navigator.share){navigator.share({text:txt});return;}}catch(e){}
+    try{navigator.clipboard.writeText(txt).then(function(){toast("Share text copied");},function(){$("pinfo").textContent=txt;});}
+    catch(e){$("pinfo").textContent=txt;}
+  });
+  $("sk").addEventListener("click",function(){
+    for(var k in state.sq)state.sq[k].t-=6*3600000;
+    save();paint();info();toast("Skipped 6 hours");
+  });
+  $("rs").addEventListener("click",function(){
+    state=seed();sel=-1;save();paint();logHtml();
+    $("ptitle").textContent="Pick a square";
+    $("pinfo").textContent="Tap any square on the wall to claim it, steal it, or refresh it.";
+    var g=$("go");g.disabled=true;g.textContent="Choose a square first";$("sh").disabled=true;
+  });
+  build();paint();logHtml();
+  setInterval(function(){paint();info();},1000);
+})();
+</script>
+</body>
+</html>
