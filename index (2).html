@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Square King</title>
+<meta name="claude:search" content="Square King is a playable prototype of a world conquest territory game on a hexagonal map of the whole planet. Pick a leader with special buffs, found your kingdom in a real capital city, and expand one tile at a time. Tiles expire after 24 hours, cities give cheap tile bonuses, and players rise through royal ranks and can prestige. Demo only, no real payments.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Cinzel:wght@700&display=swap">
+<style>
+:root{--bg:#f2effa;--ink:#2b1f55;--mute:#625b8a;--card:#fff;--line:#d3cbea;--accent:#5b2db8;--onaccent:#fff;--sea:#a9d3ee;--seal:#8dbfe0;--land:#a7cf84;--landl:#7fa95f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17122b;--ink:#efeafc;--mute:#a59fcb;--card:#231b42;--line:#3d3366;--accent:#a98bff;--onaccent:#150f2b;--sea:#16324f;--seal:#245175;--land:#3f6a47;--landl:#2e5136;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17122b;--ink:#efeafc;--mute:#a59fcb;--card:#231b42;--line:#3d3366;--accent:#a98bff;--onaccent:#150f2b;--sea:#16324f;--seal:#245175;--land:#3f6a47;--landl:#2e5136;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 1rem/1.5 'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:26px 18px 48px}
+h1{font:700 clamp(2rem,6.5vw,3.4rem)/1.05 Cinzel,'Times New Roman',serif;letter-spacing:.05em;margin:0 0 10px}
+.lede{max-width:62ch;color:var(--mute);margin:0 0 6px}
+.demo{display:inline-block;margin:10px 0 14px;padding:4px 12px;border:1px solid var(--line);border-radius:99px;font-size:.85rem;color:var(--mute)}
+.king{margin:0 0 18px;padding:12px 16px;border:1px solid var(--line);border-left:5px solid #f5b800;border-radius:10px;background:var(--card);font-weight:800}
+.king small{display:block;font-weight:500;color:var(--mute)}
+.main,.ms{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.ms{margin-top:22px}
+.board{flex:2 1 420px;min-width:0}
+.mapbox{position:relative}
+#cv{width:100%;height:clamp(340px,58vh,580px);display:block;border:1px solid var(--line);border-radius:14px;background:var(--sea);touch-action:none;cursor:grab}
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:800 1.1rem inherit;font-family:inherit;cursor:pointer}
+.key{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;color:var(--mute);margin:10px 2px 0}
+.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--land)}
+.panel,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.panel{flex:1 1 270px}.ms .card{flex:1 1 300px}
+.panel h2,.card h2{font:700 1.15rem Cinzel,serif;letter-spacing:.03em;margin:0 0 6px}
+#pinfo{color:var(--mute);margin:0 0 14px;min-height:6.5em}
+label{display:block;font-size:.9rem;margin:12px 0 6px}
+input[type=text],select{width:100%;padding:10px 12px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw button{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.sw button[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--card) inset}
+.btn{margin-top:12px;width:100%;padding:12px;font:800 1rem inherit;font-family:inherit;border:0;border-radius:10px;background:var(--accent);color:var(--onaccent);cursor:pointer}
+.btn.alt{background:none;color:var(--ink);border:1px solid var(--line);font-weight:500;font-size:.9rem;padding:9px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.stats{display:flex;gap:10px;margin:14px 0 0;flex-wrap:wrap}
+.stat{flex:1 1 90px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card)}
+.stat b{display:block;font-size:1.3rem;font-weight:800}.stat span{font-size:.8rem;color:var(--mute)}
+#log{list-style:none;padding:0;margin:14px 0 0;font-size:.9rem;color:var(--mute)}
+#log li{padding:5px 0;border-top:1px solid var(--line)}
+.reset{margin:14px 14px 0 0;background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+.row{padding:9px 0;border-top:1px solid var(--line);font-size:.92rem}.row:first-child{border-top:0}
+.row small{display:block;color:var(--mute)}
+.row.done b::before{content:"✓ ";color:#2ec27e}
+.bar{height:6px;background:var(--seal);border-radius:4px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}.row.done .bar i{background:#2ec27e}
+#asc{margin-top:22px}#asc p{color:var(--mute);max-width:70ch}
+.ov{position:fixed;inset:0;background:rgba(10,8,30,.82);display:none;align-items:flex-start;justify-content:center;padding:18px;z-index:10;overflow:auto}
+.ov .card{max-width:560px;width:100%;margin:auto}
+.ld{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;cursor:pointer}
+.ld small{display:block;color:var(--mute);margin-left:24px}
+.ld:has(input:checked){border-color:var(--accent);background:var(--bg)}
+.ld input{margin-right:8px}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:800;max-width:92vw;text-align:center;display:none;z-index:20}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Square King</h1>
+  <p class="lede">Hold your square. Pick a leader, found your kingdom in a real capital city, and spread across the planet one tile at a time. You can only claim tiles that touch your territory, and every tile expires 24 hours after it was last paid for.</p>
+  <span class="demo">Demo: no real payments, saved only in this browser</span>
+  <div class="king" id="king"></div>
+  <div class="main">
+    <div class="board">
+      <div class="mapbox"><canvas id="cv" aria-label="Hexagonal map of the world"></canvas>
+        <div class="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="zh" aria-label="Go to my capital">⌂</button></div></div>
+      <div class="key"><span><i style="box-shadow:inset 0 0 0 2px #b87333"></i>Bronze $2+</span><span><i style="box-shadow:inset 0 0 0 2px #aab4c8"></i>Silver $5+</span><span><i style="box-shadow:inset 0 0 0 2px #f5b800"></i>Gold $10+</span><span><i style="box-shadow:inset 0 0 0 2px #5ce1ff"></i>Diamond $25+</span><span>★ city</span><span>♛ capital</span><span>Drag to pan, scroll or pinch to zoom</span></div>
+      <div class="stats">
+        <div class="stat"><b id="s1">0</b><span>Tiles you hold</span></div>
+        <div class="stat"><b id="s2">0</b><span>Cities you hold</span></div>
+        <div class="stat"><b id="s3">0</b><span>25¢ tiles left</span></div>
+      </div>
+      <ul id="log"></ul>
+    </div>
+    <div class="panel">
+      <h2 id="ptitle">Pick a tile</h2>
+      <p id="pinfo">Tap a tile on the map. Tiles with a pale glow are within reach of your territory.</p>
+      <label for="nm">Your name or message (optional)</label>
+      <input type="text" id="nm" maxlength="16" placeholder="Shows when someone taps your tile">
+      <label>Colour for new tiles</label>
+      <div class="sw" id="sw"></div>
+      <button class="btn" id="go" disabled>Choose a tile first</button>
+      <button class="btn alt" id="sh" disabled>Share this tile</button>
+      <button class="reset" id="sk">Skip 6 hours (demo)</button><button class="reset" id="rs">New world (demo)</button>
+    </div>
+  </div>
+  <div class="ms">
+    <div class="card"><h2>Your progress</h2><div id="rank"></div><div id="ach"></div></div>
+    <div class="card"><h2>Realm milestones</h2><div id="wall"></div></div>
+  </div>
+  <div class="card" id="asc">
+    <h2>Ascension</h2>
+    <p id="ap"></p>
+    <button class="btn" id="apre" disabled>Prestige</button>
+  </div>
+</div>
+<div class="ov" id="start"><div class="card">
+  <h2>Found your kingdom</h2>
+  <p id="sp" style="color:var(--mute);margin:0 0 4px">Choose a leader, then a capital city to start in.</p>
+  <div id="lds"></div>
+  <label for="cap">Capital city</label>
+  <select id="cap"></select>
+  <label for="rn">Your ruler name (optional)</label>
+  <input type="text" id="rn" maxlength="16" placeholder="Queen Mei, King Leo…">
+  <label>Your colour</label>
+  <div class="sw" id="sw2"></div>
+  <button class="btn" id="fnd">Found my kingdom</button>
+</div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+(()=>{
+const R=1.386,W=Math.sqrt(3)*R,LATMAX=78,WW=360,WH=136,COLS=Math.ceil(WW/W),ROWS=Math.floor((WH-R)/(1.5*R))+1,DAY=864e5,START=50,STEP=50,KEY="square-king-v4";
+const LAND=[
+[-168,65.5,-156.5,71.3,-141,69.7,-128,70,-115,68.3,-105,68,-96,68.5,-94,71.5,-88,68,-85,66.5,-94,60,-92,57,-88,56,-82,55,-79.5,51.5,-79,56,-77,60,-78,62.3,-72,61,-70,58.5,-65,60,-62,57,-58,54,-56,52,-60,50,-65,50,-69,48.5,-65,45.5,-60,46,-66,44,-70,43.5,-70,41.7,-74,40.5,-76,38,-75.5,35.3,-81,31.5,-80,27,-80,25.2,-82,26.5,-84,30,-89,30.2,-94,29.5,-97,27,-97.5,24,-97.7,21,-96,19,-94,18.2,-90.5,21,-87,21.5,-88,18,-87,15.8,-83.5,15,-83.5,11,-83,9.5,-79.5,9.5,-77.5,8.5,-77.3,7.5,-78,8,-79.5,8.9,-80.8,7.4,-82.5,8,-83.5,8.5,-85.7,10.7,-87.5,13,-91,14,-94,16,-96.5,15.7,-101,17.5,-105.5,20,-105.5,22.5,-110,23,-112,25,-114.5,28,-116.5,31.5,-117.2,32.7,-120.5,34.5,-122.5,37.5,-124,40.5,-124,46,-124.5,48.3,-123,49,-127,51,-130,54.5,-134,57.5,-137,58.5,-141,60,-146,60.8,-150,59.5,-154,57.5,-158,56,-163,54.8,-162,58,-165,60.5,-166,62.5,-161,64.5],
+[-73,78.5,-60,82,-30,83,-20,80,-18,76,-20,72,-24,70,-22,69,-30,68,-38,65,-42,60.5,-44,59.8,-49,61,-52,64.5,-54,67.5,-55,70,-60,76,-68,77],
+[-77.3,8.3,-75.5,10.8,-72,12,-71.5,11,-68,10.6,-64,10.6,-61.5,10.5,-60,8.5,-57,6,-52,5,-50,1.8,-50,0,-48,-0.7,-44.5,-2.5,-40,-3,-35.2,-5.2,-34.8,-8,-37,-12,-39,-14,-39,-18,-41,-22,-44,-23.2,-48.5,-26,-48.5,-28.5,-52,-32.2,-54,-34.5,-57,-35,-58,-38,-62,-39,-62.5,-41,-65,-41,-64,-43,-66,-46,-67.5,-46.5,-65.5,-48,-68.5,-50.5,-69,-52,-68.5,-53,-68,-55,-72,-52,-74,-50,-75,-46,-73.5,-42,-73.5,-37,-71.5,-32,-71.5,-28,-70.5,-23,-70.3,-18.5,-75,-15,-77.5,-11.5,-79.5,-7.5,-81.2,-5,-80,-2,-80.2,-1,-79.5,1.5,-78.5,2.5,-77.5,4,-77.4,6.5],
+[-9,37,-9.3,38.7,-9.5,41.5,-8.8,42.7,-9.3,43,-8,43.7,-3,43.5,-1.5,43.5,-1.2,45.5,-1.3,46.2,-2.5,47.2,-4.7,48,-4.7,48.6,-3,48.8,-1.6,48.7,-1.5,49.5,0.2,49.5,1.5,50.1,2.5,51.1,4,51.8,4.7,53,6.5,53.5,8.5,53.7,8.3,55,8.2,56.8,10.4,57.7,10.5,56.5,9.8,55,10.5,54.2,12,54.1,14,54,16.5,54.5,19,54.4,21,56,21.5,57.5,23.5,57,24.4,59.3,28,59.5,30,60,25,60.1,23,60,21.5,61,21.3,63,25,65,25.3,65.4,22,65.7,17.5,62.5,17.3,60.5,19,59.7,16.5,57.5,16,56,14.3,55.5,12.7,55.9,12,57.5,11,59,8,58,5.5,59,5,61,7,63,11,64.5,14.5,68,17,69.5,24,71,31,70.3,33,69.4,34,66.5,37,64.5,40,64.7,44,66.5,44,68,53,68.5,60,69,67,68.8,68,70.5,70,73,73,72.5,80,72.5,87,75,100,76,105,77.3,113,74,125,73.5,135,71.5,150,71,160,69.8,170,69.7,180,68.8,180,65,177,62.5,170,60,164,60.5,161,58,163,56,158,52,156.5,51,155.5,56,151,59.5,143,59.3,140,58,137,54.5,141,53,141,50,140.5,47.5,138,46,135,43.2,131.5,42.8,130.5,42.4,129.8,40.8,127.5,39.5,129.3,36.5,129.4,35.2,126.5,34.5,126.6,37.2,125,39.5,121.5,39,121.5,40.8,118,39,119,37.3,122.5,37,120.5,36,119.5,34.8,121.5,32,122,30,121.5,28.5,119.5,26,117,23.5,113.5,22.2,110.5,21,108.5,21.6,106.5,20,106,18,108.8,15.5,109.3,12.5,107,10.4,105,8.6,104.5,10.3,102.5,12.2,100.8,13.3,99.8,10.5,100.3,7,102,6,103.5,4,104,1.4,101.3,2.5,100.4,5.5,98.3,8,98.5,10.5,98,14,97.5,16.5,94.5,16,94,18.7,92,21,90.5,22.3,87,21.5,86.5,20,85,19.5,82,16.5,80.3,15,80.2,12,79.8,10.2,78,8.4,77.3,8.1,76,10.5,74.5,14,73,17.5,72.8,20,72.5,21.5,70,20.8,68.9,22.5,67,24.2,66.5,25.4,62,25.2,58,25.5,57,27,54,26.5,51,28,50,30,48,30.2,48.5,28.5,50,26,51.5,24.7,54,24,56,25.5,56.5,26.4,58.5,23.7,59.8,22.5,57,19,55,17,52,16,48,14,45,12.8,43.2,12.7,42.8,15,41,18,39.2,21.5,37,25,35.2,28,34.9,29.5,34.9,31,35,32.8,35.8,35.5,36,36.7,34.5,36.8,32,36.2,30.5,36.8,28,36.7,27,37.5,26.5,39,26.2,40.3,26,40.7,24,40.8,23,40,22.9,38.5,24,38,22.5,36.5,21.3,37.5,21,39,19.5,40,19.5,41.8,18.5,42.5,16,43.5,14,45,13.7,45.6,12.4,45,12.3,44,13.6,43.5,16,41.9,18.5,40.2,17,39.1,16,38,15.7,40,14,40.8,12,41.5,10.5,43,8.8,44.3,7,43.7,4.5,43.4,3,42.5,3.2,41.9,0.7,40.7,-0.2,39,0,38.7,-0.8,37.6,-2,36.8,-4.5,36.7,-5.5,36,-6.3,36.7,-7.5,37.2],
+[-5.9,35.8,-2,35.1,1,36.5,5,36.8,10.4,37.2,11,36.8,10.3,34.2,12,32.9,15.3,32.4,18.5,30.4,20,32.1,23,32.7,25,31.8,29,30.9,32,31.2,34.2,31.3,34.9,29.5,34.3,27.8,33.2,28,32.6,29.9,33.5,27,35.5,24,37.2,21,38.5,18,39.8,15.5,41.5,13.5,43.2,11.8,44.5,10.5,48,11.2,51.2,11.8,50,9,48,5,44,2,41,-1.5,39.5,-4.5,39.3,-7,40.5,-10.5,40.5,-14.5,36.5,-18.5,35,-20,35.5,-24,32.8,-26,32.5,-28.5,30,-31.2,27.5,-33.3,25,-34,21,-34.4,18.5,-34.1,18,-31.5,16.5,-28.5,15,-26,14.5,-22.5,11.8,-17.2,13.5,-12,13,-9,12.3,-6,9.5,-1,9.5,1,9.7,3.5,8.5,4.5,5,5.3,2,6.3,-2,4.8,-5.5,5.1,-8,4.5,-11.5,7,-13.5,9.5,-15.5,11.5,-16.8,13.5,-17.5,14.8,-16.5,19,-16,21,-13,27.5,-10,29.5,-9.8,31,-9,33,-6.5,34.5],
+[113.5,-22,114.2,-26.5,115,-34,118,-35,123.5,-33.8,129,-31.6,135.5,-34.8,137.7,-32.8,138,-35.5,140,-37.7,146,-39,150,-37.5,153,-31,153,-26,152,-25,149,-21,146,-19,145.4,-15,143.5,-14,142.5,-10.7,141.7,-13,141,-17,139,-17.5,136,-15,135,-12.2,131,-12.3,129,-15,126,-14,123.5,-17,121.5,-19.5,118,-20.5,114.5,-21.7],
+[-5.7,50,-3.5,50.4,-1.5,50.7,1.4,51.1,1.7,52.6,0,53.3,-.2,54.2,-1.5,55,-2,55.9,-1.8,57.5,-3.5,57.7,-5,58.6,-6,57.6,-5.6,56,-5,55,-3.2,54.8,-3,53.4,-4.5,53.3,-4.7,52.8,-5.2,51.8,-3.2,51.4,-4.2,51.2],
+[-10,51.7,-6.3,52.2,-6,53.5,-5.5,54.5,-6.2,55.2,-8,55.3,-10,54,-10,52.2],
+[-24,65.5,-22,63.8,-18,63.4,-14,64.5,-13.5,65.5,-16,66.5,-22,66.4],
+[49.3,-12,50.5,-15.5,47.5,-24.5,45,-25.5,43.5,-22,44.3,-16.5,47,-15],
+[172.7,-34.5,175.5,-37,178.5,-37.7,176,-41.2,174.7,-41.3,173.5,-39.5,174.5,-36.7],
+[172.5,-40.5,174,-41.5,173,-43.5,171,-44.5,169,-46.5,166.5,-46,168.5,-44,171.5,-41.5],
+[130.2,31.5,132,33.2,135.2,33.5,137,34.6,140,35,141,38,142,40,141.2,41.5,139.8,40,139.8,37.8,137,36.8,136,35.7,132.5,35.5,130.8,34.2,129.8,33],
+[140,41.8,141.5,42.5,145.5,43.5,145,44.3,142,45.5,141.8,44,140.3,43.3],
+[120.2,23,121.6,25.2,121.9,24,120.8,22],
+[120.3,18.4,122.2,18.4,121.5,15.8,124,13.2,122,13.5,120.5,14.5],
+[122,7.4,124,8.8,126.2,9,126.5,7,125.5,5.8,124,6.5],
+[95.3,5.6,98,4,100.5,1,103.5,-1,106,-3,105.8,-5.9,104.5,-5.8,102,-4,99,-1.5,97.5,1.5],
+[105.2,-6.8,108.5,-6.5,112,-6.9,114.5,-7.7,114.5,-8.7,110,-8.3,106,-7.3],
+[109,1.5,110,2,113,3.3,116,6.9,119,5,118,1,117.5,-1,116,-3.8,114.5,-4,111.5,-3,110,-1.8,109,0],
+[119,-5.5,120.5,-2.5,119.5,.5,121.5,1.2,125,1.5,122.5,-1,123.2,-4.5,121.5,-4.2,121,-2.8,120.5,-5.6],
+[131,-.8,134,-.7,138,-1.5,141,-2.6,146,-5,147.5,-6.5,150,-10.5,147,-10,143.5,-9,141,-9.2,138.5,-8.3,137.5,-5.5,133.5,-4,132,-2.5],
+[80,9.8,81.8,7.5,81,6,80,6.3],
+[-85,22,-82,23.2,-78,22.5,-74.2,20.2,-77.5,19.9,-80,21.8],
+[-74.4,19.8,-72,19.9,-68.4,18.8,-70,18.2,-71.5,17.8,-74.4,18.4],
+[144.7,-40.7,148.3,-41,147.8,-43.2,145.5,-42.6]];
+const SEA=[
+[28,41.5,28,44,29.5,45.2,31,46.5,33.5,46,34.5,45.3,36.5,45.3,38,44.5,40,43.5,41.6,42,41.5,41.2,39,41,36,41.5,34,42,31,41.2,29.2,41.2],
+[47,45,49,46.5,53,47,53.5,45.5,51,44.5,51,42.5,52.8,41.5,54,40,53.9,37.5,51,36.8,49,37.5,49,40,50,40.5,49.5,42,47.5,43.5]];
+const CAP_RAW="Abu Dhabi,54.4,24.45;Abuja,7.5,9.1;Accra,-0.2,5.6;Addis Ababa,38.75,9;Algiers,3.05,36.75;Amman,35.9,31.95;Amsterdam,4.9,52.4;Ankara,32.85,39.9;Antananarivo,47.5,-18.9;Asunción,-57.6,-25.3;Astana,71.4,51.2;Athens,23.7,38;Baghdad,44.4,33.3;Baku,49.9,40.4;Bamako,-8,12.6;Bangkok,100.5,13.75;Beijing,116.4,39.9;Beirut,35.5,33.9;Belgrade,20.5,44.8;Berlin,13.4,52.5;Bern,7.45,46.95;Bogotá,-74.1,4.7;Brasília,-47.9,-15.8;Brussels,4.35,50.85;Bucharest,26.1,44.4;Budapest,19.1,47.5;Buenos Aires,-58.4,-34.6;Cairo,31.2,30;Canberra,149.1,-35.3;Caracas,-66.9,10.5;Colombo,79.9,6.9;Conakry,-13.7,9.5;Copenhagen,12.6,55.7;Dakar,-17.45,14.7;Damascus,36.3,33.5;Dhaka,90.4,23.8;Doha,51.5,25.3;Dodoma,35.75,-6.2;Dublin,-6.3,53.3;Gaborone,25.9,-24.65;Georgetown,-58.2,6.8;Guatemala City,-90.5,14.6;Hanoi,105.85,21;Harare,31.05,-17.8;Havana,-82.4,23.1;Helsinki,24.9,60.2;Islamabad,73.05,33.7;Jakarta,106.85,-6.2;Kabul,69.2,34.5;Kampala,32.6,0.3;Kathmandu,85.3,27.7;Khartoum,32.5,15.6;Kinshasa,15.3,-4.3;Kuala Lumpur,101.7,3.15;Kuwait City,47.98,29.4;Kyiv,30.5,50.45;La Paz,-68.1,-16.5;Libreville,9.45,0.4;Lima,-77,-12;Lisbon,-9.1,38.7;Lomé,1.2,6.1;London,-0.1,51.5;Luanda,13.2,-8.8;Lusaka,28.3,-15.4;Madrid,-3.7,40.4;Managua,-86.3,12.1;Manila,121,14.6;Maputo,32.6,-25.95;Mexico City,-99.1,19.4;Minsk,27.6,53.9;Mogadishu,45.3,2.05;Montevideo,-56.2,-34.9;Moscow,37.6,55.75;Muscat,58.4,23.6;Nairobi,36.8,-1.3;Naypyidaw,96.1,19.75;New Delhi,77.2,28.6;Niamey,2.1,13.5;Nouakchott,-15.95,18.1;N’Djamena,15,12.1;Oslo,10.75,59.9;Ottawa,-75.7,45.4;Ouagadougou,-1.5,12.4;Panama City,-79.5,9;Paris,2.35,48.9;Phnom Penh,104.9,11.55;Port Moresby,147.2,-9.5;Prague,14.4,50.1;Pretoria,28.2,-25.7;Quito,-78.5,-0.2;Rabat,-6.85,34;Reykjavik,-21.9,64.1;Riga,24.1,56.95;Riyadh,46.7,24.6;Rome,12.5,41.9;San José,-84.1,9.9;Sana’a,44.2,15.35;Santiago,-70.65,-33.45;Santo Domingo,-69.9,18.5;Seoul,127,37.55;Sofia,23.3,42.7;Stockholm,18.1,59.3;Taipei,121.55,25;Tallinn,24.75,59.4;Tashkent,69.2,41.3;Tbilisi,44.8,41.7;Tegucigalpa,-87.2,14.1;Tehran,51.4,35.7;Tokyo,139.7,35.7;Tripoli,13.2,32.9;Tunis,10.2,36.8;Ulaanbaatar,106.9,47.9;Vienna,16.4,48.2;Vientiane,102.6,17.97;Vilnius,25.3,54.7;Warsaw,21,52.2;Washington,-77,38.9;Wellington,174.8,-41.3;Windhoek,17.1,-22.55;Yamoussoukro,-5.3,6.8;Yaoundé,11.5,3.85;Yerevan,44.5,40.2;Zagreb,16,45.8";
+const CITY_RAW="New York,-74,40.7;Los Angeles,-118.2,34;Chicago,-87.6,41.9;Toronto,-79.4,43.7;Mumbai,72.9,19.1;Shanghai,121.5,31.2;Istanbul,29,41;Lagos,3.4,6.5;São Paulo,-46.6,-23.5;Sydney,151.2,-33.9;Karachi,67,24.9;Osaka,135.5,34.7;Dubai,55.3,25.3;Rio de Janeiro,-43.2,-22.9;St Petersburg,30.3,59.9;Johannesburg,28,-26.2;Melbourne,145,-37.8;Guangzhou,113.3,23.1;Kolkata,88.4,22.6;Milan,9.2,45.5;Barcelona,2.2,41.4;Manchester,-2.2,53.5;Munich,11.6,48.1;Houston,-95.4,29.8;Vancouver,-123.1,49.3;Cape Town,18.4,-33.9;Casablanca,-7.6,33.6;Alexandria,29.9,31.2;Jeddah,39.2,21.5;Chennai,80.3,13.1;Chongqing,106.5,29.6;Novosibirsk,83,55;Vladivostok,131.9,43.1;Perth,115.9,-32;Recife,-34.9,-8;Medellín,-75.6,6.2;Montreal,-73.6,45.5;Miami,-80.2,25.8;San Francisco,-122.4,37.8;Hamburg,10,53.6";
+const COLORS=["#ff4d4d","#ff9f1c","#ffd60a","#2ec27e","#12b5cb","#3b4bff","#a855f7","#ff6fb5"];
+const RC=["#e63946","#f4a261","#e9c46a","#2a9d8f","#264653","#8ab17d","#b5179e","#7209b7","#3a86ff","#ff006e","#fb5607","#06d6a0","#8338ec","#ef476f","#118ab2","#6a994e"];
+const TIERS=["Standard","Bronze","Silver","Gold","Diamond"],TC=["","#b87333","#aab4c8","#f5b800","#5ce1ff"];
+const RANKS=[["Peasant",0],["Squire",100],["Knight",300],["Baron",800],["Duke",2000]];
+const LEADERS={conq:["The Conqueror","Stealing tiles from others costs 25% less."],merch:["The Merchant","Claiming and refreshing tiles costs 20% less."],build:["The Builder","Your tiles last 50% longer (36 hours)."],expl:["The Explorer","Claim tiles 2 steps away at normal price, or 3 steps away at double."]};
+const $=id=>document.getElementById(id);
+/* world */
+const idx=new Int16Array(ROWS*COLS).fill(-1),lr=[],lc=[],lx=[],ly=[];
+const inP=(a,x,y)=>{let c=false;for(let i=0,j=a.length-2;i<a.length;j=i,i+=2){const xi=a[i],yi=a[i+1],xj=a[j],yj=a[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;};
+for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){const cx=W/2+i*W+(j%2?W/2:0),cy=R+j*1.5*R;if(cx>WW)continue;const lon=cx-180,lat=LATMAX-cy;if(LAND.some(a=>inP(a,lon,lat))&&!SEA.some(a=>inP(a,lon,lat))){idx[j*COLS+i]=lr.length;lr.push(j);lc.push(i);lx.push(cx);ly.push(cy);}}
+const L=lr.length,rd=new Uint8Array(L).fill(9),snowB=lx.map((_,t)=>{const a=Math.abs(LATMAX-ly[t]);return a>=62?2:a>=52?1:0;});
+const DE=[[0,-1],[0,1],[-1,-1],[-1,0],[1,-1],[1,0]],DO=[[0,-1],[0,1],[-1,0],[-1,1],[1,0],[1,1]];
+const nbrs=t=>{const j=lr[t],c=lc[t],o=[];(j%2?DO:DE).forEach(d=>{const j2=j+d[0],c2=c+d[1];if(j2<0||j2>=ROWS||c2<0||c2>=COLS)return;const n=idx[j2*COLS+c2];if(n>=0)o.push(n);});return o;};
+const hd=(j1,c1,j2,c2)=>{const q1=c1-(j1-(j1&1))/2,q2=c2-(j2-(j2&1))/2,dq=q1-q2,dr=j1-j2;return(Math.abs(dq)+Math.abs(dr)+Math.abs(dq+dr))/2;};
+const capAt={},cityAt={},CAPS=[],used=new Set();
+const snap=(lon,lat)=>{const x=lon+180,y=LATMAX-lat;let b=-1,d=1e9;for(let t=0;t<L;t++){const e=(lx[t]-x)**2+(ly[t]-y)**2;if(e<d){d=e;b=t;}}return d<=7?b:-1;};
+CAP_RAW.split(";").forEach(s=>{const a=s.split(","),t=snap(+a[1],+a[2]);if(t>=0&&!used.has(t)){used.add(t);CAPS.push({n:a[0],i:t});capAt[t]=a[0];}});
+CAPS.sort((a,b)=>a.n.localeCompare(b.n));
+CITY_RAW.split(";").forEach(s=>{const a=s.split(","),t=snap(+a[1],+a[2]);if(t>=0&&!used.has(t)){used.add(t);cityAt[t]=a[0];}});
+/* state */
+let state,sel=-1,col=COLORS[5],tt,conf=0,lastKing=null,P=null,V={x:180,y:68,k:3},kMin=1,CW=0,CH=0,dpr=1,raf=0;
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const newGame=()=>{state={me:"u"+Math.random().toString(36).slice(2,9),sq:{},log:[],ach:{},pr:state?state.pr:0,cheap:0,ld:null,nm:"",rv:[],st:{claims:0,steals:0,refresh:0,late:0,spent:0,cities:0,sea:0}};
+  CAPS.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,16).forEach((ci,n)=>{const t=CAPS[ci].i,id="r"+n,nm="House of "+CAPS[ci].n;state.rv.push({id,n:nm,c:RC[n]});state.sq[t]={c:RC[n],n:nm,p:START,s:0,t:Date.now(),o:id,cap:1};});
+  state.rv.forEach(r=>grow(r,6+Math.floor(Math.random()*24)));save();};
+function grow(r,n){const own=Object.keys(state.sq).filter(k=>state.sq[k].o===r.id).map(Number);
+  for(let a=0;a<n&&own.length;a++){const f=nbrs(rnd(own)).filter(t=>!owned(t));if(!f.length)continue;const t=rnd(f);state.sq[t]={c:r.c,n:r.n,p:START+STEP*Math.floor(Math.random()*6),s:0,t:Date.now(),o:r.id};own.push(t);}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}};
+try{state=JSON.parse(localStorage.getItem(KEY));}catch(e){state=null;}
+if(!state||!state.sq||!state.rv)newGame();
+/* rules */
+const ld=()=>state.ld,mr=()=>ld()==="expl"?3:2;
+const lf=s=>s.o!==state.me||s.cap?Infinity:DAY*(1+.1*state.pr)*(ld()==="build"?1.5:1);
+const owned=i=>{const s=state.sq[i];return s&&Date.now()-s.t<lf(s)?s:null;};
+const r5=x=>Math.max(5,Math.round(x/5)*5);
+const isCity=i=>!!(cityAt[i]||capAt[i]);
+const refCost=()=>r5(START*(1-Math.min(.5,.1*state.pr))*(ld()==="merch"?.8:1));
+const cost=i=>{const s=owned(i);if(s&&s.o===state.me)return refCost();const d=rd[i];let b;
+  if(!s){b=isCity(i)?150:state.cheap>0?25:50;if(ld()==="merch")b*=.8;}else{b=s.p+STEP;if(ld()==="conq")b*=.75;}
+  return r5(b*((d<=1||(ld()==="expl"&&d<=2))?1:2));};
+const can=i=>{const s=owned(i);return !(s&&(s.o===state.me||s.cap))&&rd[i]<=mr();};
+const tier=p=>p>=2500?4:p>=1000?3:p>=500?2:p>=200?1:0;
+const money=c=>"$"+(c/100).toFixed(2);
+const hours=()=>Math.round(24*(1+.1*state.pr)*(ld()==="build"?1.5:1));
+const dur=ms=>{const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return h+"h "+(m<10?"0":"")+m+"m "+(x<10?"0":"")+x+"s";};
+const esc=t=>{const d=document.createElement("div");d.textContent=t;return d.innerHTML;};
+const label=i=>capAt[i]?capAt[i]+(owned(i)&&owned(i).cap?" ♛":" ★"):cityAt[i]?cityAt[i]+" ★":"Tile #"+(i+1);
+const toast=m=>{const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>{t.style.display="none";},4000);};
+function reach(){rd.fill(9);const m=mr();
+  for(const k in state.sq){const s=owned(k);if(!s||s.o!==state.me)continue;const j=lr[k],c=lc[k];
+    for(let dj=-m;dj<=m;dj++){const j2=j+dj;if(j2<0||j2>=ROWS)continue;for(let di=-m-1;di<=m+1;di++){const c2=c+di;if(c2<0||c2>=COLS)continue;const t=idx[j2*COLS+c2];if(t<0)continue;const d=hd(j,c,j2,c2);if(d<=m&&d<rd[t])rd[t]=d;}}}}
+const ctx=()=>{let held=0,best=-1,cit=0,fill=0;const own={};for(const k in state.sq){const s=owned(k);if(!s)continue;fill++;const o=own[s.o]||(own[s.o]=[0,s.o===state.me?(state.nm||"You"):s.n]);o[0]++;if(s.o===state.me){held++;best=Math.max(best,tier(s.p));if(isCity(k))cit++;}}return{held,best,cit,fill,own};};
+const ACH=[
+["first","First claim","Claim an empty tile",(c,s)=>[Math.min(s.claims,1),1]],
+["usurper","Usurper","Steal 3 tiles",(c,s)=>[Math.min(s.steals,3),3]],
+["guard","Guardian","Refresh your tiles 3 times",(c,s)=>[Math.min(s.refresh,3),3]],
+["close","Close call","Refresh a tile with under 1 hour left",(c,s)=>[Math.min(s.late,1),1]],
+["taker","City taker","Capture a city",(c,s)=>[Math.min(s.cities,1),1]],
+["warlord","City collector","Capture 5 cities",(c,s)=>[Math.min(s.cities,5),5]],
+["sea","Seafarer","Claim a tile across a gap",(c,s)=>[Math.min(s.sea,1),1]],
+["lord","Lord","Hold 10 tiles at once",c=>[Math.min(c.held,10),10]],
+["baron","Warlord","Hold 50 tiles at once",c=>[Math.min(c.held,50),50]],
+["cities","City builder","Hold 3 cities at once",c=>[Math.min(c.cit,3),3]],
+["gold","Gold standard","Hold a Gold tile ($10 or more)",c=>[c.best>=3?1:0,1]],
+["spender","Big spender","Spend $10 in total",(c,s)=>[Math.min(s.spent,1000)/100,10]]];
+const row=(n,d,cur,max)=>{const done=cur>=max;return `<div class="row${done?" done":""}"><b>${n}</b><small>${d}</small><div class="bar"><i style="width:${Math.min(100,100*cur/max)}%"></i></div></div>`;};
+/* ui */
+const buildSw=id=>{const e=$(id);COLORS.forEach(c=>{const b=document.createElement("button");b.type="button";b.style.background=c;b.setAttribute("aria-label","Colour "+c);b.onclick=()=>{col=c;swatches();};e.appendChild(b);});};
+const swatches=()=>["sw","sw2"].forEach(id=>[...$(id).children].forEach((b,i)=>b.setAttribute("aria-pressed",COLORS[i]===col?"true":"false")));
+buildSw("sw");buildSw("sw2");swatches();
+Object.keys(LEADERS).forEach((k,n)=>$("lds").insertAdjacentHTML("beforeend",`<label class="ld"><input type="radio" name="ld" value="${k}"${n?"":" checked"}><b>${LEADERS[k][0]}</b><small>${LEADERS[k][1]}</small></label>`));
+function openStart(){
+  $("cap").innerHTML=CAPS.map((c,i)=>{const s=owned(c.i);return `<option value="${i}"${s?" disabled":""}>${c.n}${s?" (taken)":""}</option>`;}).join("");
+  const f=[...$("cap").options].find(o=>!o.disabled);if(f)$("cap").value=f.value;
+  $("sp").textContent=state.pr?"Prestige "+state.pr+": your buffs stay. Choose a leader and a capital to start again.":"Choose a leader, then a capital city to start in. Your leader’s buff applies all game.";
+  $("start").style.display="flex";
+}
+$("fnd").onclick=()=>{
+  const t=CAPS[+$("cap").value].i;if(owned(t))return;
+  state.ld=document.querySelector("input[name=ld]:checked").value;state.nm=$("rn").value.trim().slice(0,16);
+  state.sq[t]={c:col,n:state.nm,p:START,s:0,t:Date.now(),o:state.me,cap:1};
+  state.cheap=0;state.log.unshift((state.nm||"You")+" founded a kingdom in "+CAPS[+$("cap").value].n);
+  save();$("start").style.display="none";V.k=14;V.x=lx[t];V.y=ly[t];clampV();clearPanel();reach();paint();logHtml();
+};
+function clearPanel(){sel=-1;$("ptitle").textContent="Pick a tile";$("pinfo").textContent="Tap a tile on the map. Tiles with a pale glow are within reach of your territory.";$("go").disabled=true;$("go").textContent="Choose a tile first";$("sh").disabled=true;}
+const logHtml=()=>{$("log").innerHTML=state.log.slice(0,6).map(l=>"<li>"+esc(l)+"</li>").join("");};
+const addLog=t=>{state.log.unshift(t);state.log=state.log.slice(0,6);};
+function pick(i){sel=i;info();req();}
+function info(){
+  if(sel<0||!state.ld)return;
+  const s=owned(sel),mine=s&&s.o===state.me,city=isCity(sel);let h,ok=false,txt;
+  $("ptitle").textContent=label(sel);
+  if(mine&&s.cap){h="Your capital. It never expires, and nobody can take it yet.";txt="Your capital";}
+  else if(mine){h=`You hold this tile.<br>${TIERS[tier(s.p)]} tier · stolen ${s.s} ${s.s===1?"time":"times"} · expires in ${dur(lf(s)-(Date.now()-s.t))}. Refreshing resets the clock and keeps its steal price at ${money(s.p+STEP)}.`;ok=true;txt="Refresh for "+money(cost(sel));}
+  else if(s&&s.cap){h=`Capital of <b>${esc(s.n)}</b>. Capitals can’t be attacked yet: battles come in a later version.`;txt="Can’t be taken yet";}
+  else if(rd[sel]>mr()){h=`Out of reach. You can only claim tiles that touch your territory, or up to ${mr()} steps away across a gap.`;txt="Out of reach";}
+  else{const d=rd[sel];h=(city?"A city: it costs more, but capturing it makes your next 5 ordinary tiles cost just 25¢. ":"")+(s?`Held by <b>${esc(s.n||"someone")}</b>, who paid ${money(s.p)}. `:"Nobody holds this tile. ")+((d>=2&&!(ld()==="expl"&&d<=2))?"It’s across a gap, so it costs double. ":"")+(!s?`Once claimed it lasts ${hours()} hours unless refreshed.`:"");ok=true;txt=(s?"Steal":"Claim")+" for "+money(cost(sel));}
+  $("pinfo").innerHTML=h;$("go").textContent=txt;$("go").disabled=!ok;$("sh").disabled=false;
+}
+$("go").onclick=()=>{
+  if(sel<0||!state.ld)return;
+  const s=owned(sel),mine=s&&s.o===state.me;if(!mine&&!can(sel))return;
+  const c=cost(sel),city=isCity(sel),d=rd[sel],name=$("nm").value.trim().slice(0,16),verb=!s?"claimed":mine?"refreshed":"captured";
+  if(!s){state.st.claims++;if(city){state.cheap+=5;state.st.cities++;}else if(state.cheap>0)state.cheap--;}
+  else if(mine){state.st.refresh++;if(lf(s)-(Date.now()-s.t)<36e5)state.st.late++;}
+  else{state.st.steals++;if(city){state.cheap+=5;state.st.cities++;}}
+  if(!mine&&d>=2)state.st.sea++;
+  state.st.spent+=c;
+  state.sq[sel]={c:col,n:name||(mine?s.n:state.nm),p:mine?s.p:c,s:s?(mine?s.s:s.s+1):0,t:Date.now(),o:state.me};
+  addLog((state.nm||"You")+" "+verb+" "+label(sel)+" for "+money(c)+(city&&!mine?" (+5 cheap tiles)":""));
+  save();reach();paint();info();logHtml();
+};
+$("sh").onclick=()=>{const txt="I hold "+label(sel)+" on Square King. Come and take it: "+location.href;
+  try{if(navigator.share){navigator.share({text:txt});return;}}catch(e){}
+  try{navigator.clipboard.writeText(txt).then(()=>toast("Share text copied"),()=>{$("pinfo").textContent=txt;});}catch(e){$("pinfo").textContent=txt;}};
+$("sk").onclick=()=>{for(const k in state.sq)if(state.sq[k].o===state.me)state.sq[k].t-=6*36e5;save();reach();paint();info();toast("Skipped 6 hours");};
+$("rs").onclick=()=>{const pr=state.pr;newGame();state.pr=pr;save();clearPanel();openStart();paint();logHtml();};
+$("apre").onclick=()=>{
+  if(state.st.spent<2000)return;
+  if(conf<=Date.now()){conf=Date.now()+5000;asc();return;}
+  conf=0;for(const k in state.sq)if(state.sq[k].o===state.me)delete state.sq[k];
+  state.pr++;state.st={claims:0,steals:0,refresh:0,late:0,spent:0,cities:0,sea:0};state.ach={};state.cheap=0;state.ld=null;
+  addLog("You ascended to prestige "+state.pr);save();clearPanel();reach();paint();logHtml();toast("Ascended! Prestige level "+state.pr);openStart();
+};
+function crown(c){let k=null,n=0,nm="";for(const o in c.own)if(c.own[o][0]>n){n=c.own[o][0];k=o;nm=c.own[o][1];}
+  const you=k===state.me;
+  $("king").innerHTML=k?`👑 ${you?"You wear the crown":esc(nm)+" wears the crown"} <small>${n} tiles held. ${you?"Keep refreshing to hold on to it.":"Hold more than "+n+" tiles to take it."}</small>`:`👑 The crown is free <small>Hold the most tiles on the planet to take it.</small>`;
+  if(lastKing!==null&&you&&lastKing!==state.me)toast("You took the crown!");lastKing=k;}
+function progress(c){
+  const sp=state.st.spent;let r=0;RANKS.forEach((x,i)=>{if(sp>=x[1])r=i;});const nx=RANKS[r+1],pr=state.pr;
+  $("rank").innerHTML=`<div class="row"><b>${state.ld?LEADERS[state.ld][0]+" · ":""}Rank: ${RANKS[r][0]}${pr?" · Prestige "+pr:""}</b><small>${money(sp)} spent${nx?" · next: "+nx[0]+" at "+money(nx[1]):" · top rank reached"}${pr?" · buffs: +"+10*pr+"% tile life, −"+Math.min(50,10*pr)+"% refresh cost":""}</small>${nx?`<div class="bar"><i style="width:${Math.min(100,100*(sp-RANKS[r][1])/(nx[1]-RANKS[r][1]))}%"></i></div>`:""}</div>`;
+  let h="";ACH.forEach(a=>{const p=a[3](c,state.st);if(state.ld&&p[0]>=p[1]&&!state.ach[a[0]]){state.ach[a[0]]=1;save();toast("Milestone unlocked: "+a[1]);}
+    const d=!!state.ach[a[0]];h+=row(a[1],a[2]+(d?"":" ("+Math.floor(p[0])+"/"+p[1]+")"),d?1:p[0],d?1:p[1]);});
+  $("ach").innerHTML=h;
+  const q=x=>Math.ceil(L*x),Wm=[["A tenth of the planet claimed",c.fill,q(.1)],["A quarter of the planet claimed",c.fill,q(.25)],["Half the planet claimed",c.fill,q(.5)],["Kingdom of 25 tiles",c.held,25],["Kingdom of 100 tiles",c.held,100],["Kingdom of 250 tiles",c.held,250]];
+  $("wall").innerHTML=Wm.map(w=>row(w[0],w[1]+" of "+w[2]+" tiles",w[1],w[2])).join("");
+}
+function asc(){const sp=state.st.spent,ok=sp>=2000,c=conf>Date.now();
+  $("ap").textContent=ok?"You have reached Duke. Prestige wipes your tiles, rank and milestones, then you found a new kingdom with a permanent buff: +10% tile life and −10% refresh cost per level (the refresh discount caps at 50%). Or keep playing with what you have.":"Reach the rank of Duke ("+money(sp)+" of $20.00 spent) to unlock Ascension. You can then prestige for permanent buffs.";
+  const b=$("apre");b.disabled=!ok;b.textContent=!ok?"Prestige (reach Duke first)":c?"Tap again to confirm: wipe my progress":"Prestige to level "+(state.pr+1);}
+function paint(){const c=ctx();$("s1").textContent=c.held;$("s2").textContent=c.cit;$("s3").textContent=state.cheap;crown(c);progress(c);asc();req();}
+/* canvas */
+const cv=$("cv"),g=cv.getContext("2d");
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),rc=new Map(),rgbc=h=>rc.get(h)||(rc.set(h,rgb(h)),rc.get(h));
+const mixs=(a,b,t)=>"rgb("+a.map((x,i)=>Math.round(x*(1-t)+b[i]*t)).join(",")+")";
+function pal(){const cs=getComputedStyle(document.documentElement),v=n=>cs.getPropertyValue(n).trim(),land=rgb(v("--land"));P={sea:v("--sea"),seal:v("--seal"),landl:v("--landl"),ink:v("--ink"),acc:v("--accent"),lr:land,snow:[0,.35,.65].map(t=>mixs(land,[255,255,255],t))};}
+function size(){dpr=window.devicePixelRatio||1;CW=cv.clientWidth;CH=cv.clientHeight;cv.width=CW*dpr;cv.height=CH*dpr;kMin=Math.min(CW/WW,CH/WH);clampV();}
+function clampV(){V.k=Math.min(40,Math.max(kMin,V.k));V.x=Math.min(WW,Math.max(0,V.x));V.y=Math.min(WH,Math.max(0,V.y));}
+const req=()=>{if(!raf)raf=requestAnimationFrame(draw);};
+const HX=[0,1,2,3,4,5].map(k=>Math.cos(Math.PI/180*(60*k-30))),HY=[0,1,2,3,4,5].map(k=>Math.sin(Math.PI/180*(60*k-30)));
+const hex=(x,y,r)=>{g.moveTo(x+HX[0]*r,y+HY[0]*r);for(let q=1;q<6;q++)g.lineTo(x+HX[q]*r,y+HY[q]*r);g.closePath();};
+function draw(){
+  raf=0;if(!P||!CW)return;
+  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle=P.sea;g.fillRect(0,0,CW,CH);
+  const k=V.k,sz=R*k,ox=CW/2-V.x*k,oy=CH/2-V.y*k,now=Date.now();
+  const x0=V.x-CW/2/k,x1=V.x+CW/2/k,y0=V.y-CH/2/k,y1=V.y+CH/2/k;
+  const j0=Math.max(0,Math.floor((y0-R)/(1.5*R))-1),j1=Math.min(ROWS-1,Math.ceil((y1-R)/(1.5*R))+1),i0=Math.max(0,Math.floor((x0-W/2)/W)-1),i1=Math.min(COLS-1,Math.ceil((x1-W/2)/W)+1);
+  const cell=(j,i)=>[ox+(W/2+i*W+(j%2?W/2:0))*k,oy+(R+j*1.5*R)*k];
+  if(sz>=5){g.beginPath();for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(idx[j*COLS+i]>=0)continue;const p=cell(j,i);hex(p[0],p[1],sz);}g.strokeStyle=P.seal;g.lineWidth=1;g.stroke();}
+  const m=mr(),on=!!state.ld;
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+    const t=idx[j*COLS+i];if(t<0)continue;const sx=ox+lx[t]*k,sy=oy+ly[t]*k;
+    const s=owned(t);let fill=P.snow[snowB[t]],stk=P.landl,lw=1;
+    if(s){const f=s.o===state.me&&!s.cap?.2+.8*(1-(now-s.t)/lf(s)):1;fill=mixs(P.lr,rgbc(s.c),f);const tr=tier(s.p);if(tr&&sz>=6){stk=TC[tr];lw=2;}else if(s.o===state.me&&sz>=4){stk=P.ink;lw=1.3;}}
+    g.beginPath();hex(sx,sy,sz);g.fillStyle=fill;g.fill();if(sz>=4||s){g.strokeStyle=stk;g.lineWidth=lw;g.stroke();}
+    if(on&&rd[t]<=m&&!(s&&(s.o===state.me||s.cap))){g.fillStyle="rgba(255,255,255,.28)";g.fill();}
+    const cp=s&&s.cap,ci=isCity(t);
+    if(cp||ci){if(sz>=9){g.font=Math.round(sz*1.2)+"px system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.lineWidth=2.5;g.strokeStyle="rgba(0,0,0,.6)";const ch=cp?"♛":"★";g.strokeText(ch,sx,sy+1);g.fillStyle=cp?"#f5b800":"#fff";g.fillText(ch,sx,sy+1);}
+      else{g.beginPath();g.arc(sx,sy,Math.max(1.4,sz*.42),0,6.3);g.fillStyle=cp?"#f5b800":"#fff";g.fill();g.strokeStyle="rgba(0,0,0,.6)";g.lineWidth=.6;g.stroke();}}
+  }
+  if(sel>=0){g.beginPath();hex(ox+lx[sel]*k,oy+ly[sel]*k,sz);g.strokeStyle=P.acc;g.lineWidth=3;g.stroke();}
+}
+function zoomAt(px,py,f){const wx=(px-CW/2)/V.k+V.x,wy=(py-CH/2)/V.k+V.y;V.k*=f;clampV();V.x=wx-(px-CW/2)/V.k;V.y=wy-(py-CH/2)/V.k;clampV();req();}
+function hit(px,py){const wx=(px-CW/2)/V.k+V.x,wy=(py-CH/2)/V.k+V.y;let best=-1,bd=1e9;const j=Math.round((wy-R)/(1.5*R));
+  for(let jj=j-1;jj<=j+1;jj++){if(jj<0||jj>=ROWS)continue;const ii=Math.round((wx-W/2-(jj%2?W/2:0))/W);for(let c=ii-1;c<=ii+1;c++){if(c<0||c>=COLS)continue;const t=idx[jj*COLS+c];if(t<0)continue;const d=(lx[t]-wx)**2+(ly[t]-wy)**2;if(d<bd){bd=d;best=t;}}}
+  if(best>=0&&bd<=R*R)pick(best);}
+const pts=new Map();let drag=null,pinch=0;
+const pd=()=>{const a=[...pts.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);};
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);drag={x:e.clientX,y:e.clientY,vx:V.x,vy:V.y,m:0};if(pts.size===2)pinch=pd();});
+cv.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2){const d=pd();if(pinch){V.k*=d/pinch;clampV();req();}pinch=d;drag=null;return;}
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m=Math.max(drag.m,Math.abs(dx)+Math.abs(dy));V.x=drag.vx-dx/V.k;V.y=drag.vy-dy/V.k;clampV();req();}});
+cv.addEventListener("pointerup",e=>{if(drag&&drag.m<8&&pts.size===1){const r=cv.getBoundingClientRect();hit(e.clientX-r.left,e.clientY-r.top);}pts.delete(e.pointerId);if(pts.size<2)pinch=0;drag=null;});
+cv.addEventListener("pointercancel",e=>{pts.delete(e.pointerId);drag=null;pinch=0;});
+cv.addEventListener("wheel",e=>{e.preventDefault();zoomAt(e.offsetX,e.offsetY,e.deltaY<0?1.2:1/1.2);},{passive:false});
+$("zi").onclick=()=>zoomAt(CW/2,CH/2,1.5);$("zo").onclick=()=>zoomAt(CW/2,CH/2,1/1.5);
+$("zh").onclick=()=>{for(const k in state.sq){const s=state.sq[k];if(s.o===state.me&&s.cap){V.x=lx[k];V.y=ly[k];V.k=Math.max(V.k,10);clampV();req();return;}}};
+window.addEventListener("resize",()=>{size();req();});
+function rivalStep(){if(!state.rv.length)return;const r=rnd(state.rv);grow(r,1);save();}
+/* start */
+size();pal();reach();clearPanel();paint();logHtml();
+let has=false;for(const k in state.sq)if(state.sq[k].o===state.me)has=true;
+if(!state.ld||!has){state.ld=null;openStart();}
+else{for(const k in state.sq){const s=state.sq[k];if(s.o===state.me&&s.cap){V.x=lx[k];V.y=ly[k];V.k=12;clampV();break;}}req();}
+setInterval(()=>{pal();reach();paint();info();},1000);
+setInterval(()=>{if(state.ld)rivalStep();},5000);
+})();
+</script>
+</body>
+</html>
